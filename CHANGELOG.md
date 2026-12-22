@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v3.0.0-alpha.2
+
 - [none] All text files use LF line endings on every OS, instead of CRLF for the C# files.
 - [none] Moved from the ConsoleTools.Commando repository, with its two demos. It references
   ConsoleTools.Commando 3.0.0-alpha as NuGet packages and keeps the package ID
