@@ -4,12 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`ConsoleTools.Commando.Setup.Ninject` is a .NET library that configures ConsoleTools.Commando to use Ninject as its dependency injection container. It is published on nuget.org as `DustInTheWind.ConsoleTools.Commando.Setup.Ninject`.
+`ConsoleTools.Commando.Setup.Ninject` is a .NET library that configures ConsoleTools.Commando to use Ninject as its dependency injection container. It is published on nuget.org as `ConsoleTools.Commando.Setup.Ninject`, the package ID it had in the `ConsoleTools.Commando` repo. The assembly name and the root namespace keep the `DustInTheWind.` prefix.
 
-The solution `ConsoleTools.Commando.Setup.Ninject.slnx` has three projects under `sources/`:
+The solution `ConsoleTools.Commando.Setup.Ninject.slnx` has four projects under `sources/`:
 
 - `ConsoleTools.Commando.Setup.Ninject`: the library, the only project packed. Targets `net8.0`.
-- `ConsoleTools.Commando.Setup.Ninject.Demo`: a console app that uses the library. Targets `net10.0`.
+- `ConsoleTools.Commando.Setup.Ninject.Demo.Builder`: a console app that sets up the library with `ApplicationBuilder`. Targets `net10.0`.
+- `ConsoleTools.Commando.Setup.Ninject.Demo.DependencyInjection`: a console app that sets up the library with `RegisterCommando` on a `StandardKernel`. Targets `net10.0`.
 - `ConsoleTools.Commando.Setup.Ninject.Tests`: the tests (xunit v3).
 
 A second demo renames the first one: the demos are then named `ConsoleTools.Commando.Setup.Ninject.Demo.<Variant>`, the variant naming in PascalCase what each one shows (a setup approach, a scenario, a kind of host). Never mix `.Demo` with `.Demo.<Variant>`.
@@ -19,7 +20,8 @@ A second demo renames the first one: the demos are then named `ConsoleTools.Comm
 ```bash
 dotnet build ConsoleTools.Commando.Setup.Ninject.slnx -c Release
 dotnet test ConsoleTools.Commando.Setup.Ninject.slnx -c Release --no-build
-dotnet run --project sources/ConsoleTools.Commando.Setup.Ninject.Demo
+dotnet run --project sources/ConsoleTools.Commando.Setup.Ninject.Demo.Builder
+dotnet run --project sources/ConsoleTools.Commando.Setup.Ninject.Demo.DependencyInjection
 ```
 
 ## Documentation
