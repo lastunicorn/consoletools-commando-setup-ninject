@@ -1,6 +1,5 @@
 ﻿using System.Reflection;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
-using DustInTheWind.ConsoleTools.Commando.Parsing;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using Ninject;
@@ -119,7 +118,7 @@ public class ApplicationBuilder
 	}
 
 	/// <summary>
-	/// Replaces the default command line syntax, <see cref="CliSyntax"/>, with the specified type,
+	/// Replaces the default command line syntax, <see cref="PosixSyntax"/>, with the specified type,
 	/// which must implement <see cref="ICliSyntax"/>.
 	/// </summary>
 	public ApplicationBuilder UseCommandParser(Type commandParserType)
@@ -187,7 +186,7 @@ public class ApplicationBuilder
 	private IKernel FinalizeContainerSetup()
 	{
 		if (!isCommandParserConfigured)
-			kernel.Bind<ICliSyntax>().To<CliSyntax>();
+			kernel.Bind<ICliSyntax>().To<PosixSyntax>();
 
 		metadataContext.Freeze();
 

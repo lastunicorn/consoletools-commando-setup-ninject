@@ -8,7 +8,6 @@
 
 	<ItemGroup>
 		<PackageReference Include="ConsoleTools.Commando" />
-		<PackageReference Include="ConsoleTools.Commando.Parsing" />
 		<PackageReference Include="Ninject" />
 		<PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
 	</ItemGroup>

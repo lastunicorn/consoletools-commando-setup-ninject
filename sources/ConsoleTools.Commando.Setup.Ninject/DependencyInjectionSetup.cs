@@ -1,6 +1,5 @@
 ﻿using System.Reflection;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
-using DustInTheWind.ConsoleTools.Commando.Parsing;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using Ninject;
@@ -15,11 +14,11 @@ public static class DependencyInjectionSetup
 {
 	/// <summary>
 	/// Registers the Commando services, the built-in commands and the commands and views found in the
-	/// specified assemblies, using the default command line syntax, <see cref="CliSyntax"/>.
+	/// specified assemblies, using the default command line syntax, <see cref="PosixSyntax"/>.
 	/// </summary>
 	public static void RegisterCommando(this IKernel kernel, params Assembly[] assemblies)
 	{
-		RegisterCommando(kernel, typeof(CliSyntax), assemblies);
+		RegisterCommando(kernel, typeof(PosixSyntax), assemblies);
 	}
 
 	/// <summary>
