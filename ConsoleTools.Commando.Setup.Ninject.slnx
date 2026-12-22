@@ -1,0 +1,5 @@
+<Solution>
+	<Project Path="sources/ConsoleTools.Commando.Setup.Ninject.Demo/ConsoleTools.Commando.Setup.Ninject.Demo.csproj" />
+	<Project Path="sources/ConsoleTools.Commando.Setup.Ninject.Tests/ConsoleTools.Commando.Setup.Ninject.Tests.csproj" />
+	<Project Path="sources/ConsoleTools.Commando.Setup.Ninject/ConsoleTools.Commando.Setup.Ninject.csproj" />
+</Solution>
