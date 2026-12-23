@@ -1,6 +1,4 @@
 ﻿using System.Reflection;
-using DustInTheWind.ConsoleTools.Commando.Metadata;
-using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using Ninject;
 
@@ -28,23 +26,7 @@ public static class DependencyInjectionSetup
 	/// </summary>
 	public static void RegisterCommando(this IKernel kernel, Type commandParserType, params Assembly[] assemblies)
 	{
-		kernel.Bind<ICommandFactory>().To<CommandFactory>();
-		kernel.Bind<ICliSyntax>().To(commandParserType);
-
-		MetadataContext metadataContext = new();
-		metadataContext.LoadFromAssemblyContaining<MetadataContext>();
-		metadataContext.LoadFrom(assemblies);
-
-		metadataContext.Freeze();
-
-		kernel.Bind<MetadataContext>().ToConstant(metadataContext).InSingletonScope();
-
-		foreach (Type type in metadataContext.Commands.GetCommandTypes())
-			kernel.Bind(type).ToSelf();
-
-		foreach (Type type in metadataContext.Views.GetViewTypes())
-			kernel.Bind(type).ToSelf();
-
-		kernel.Bind<Application>().ToSelf().InSingletonScope();
+		IReadOnlyList<ServiceRegistration> registrations = CommandoServices.CreateRegistrations(commandParserType, assemblies);
+		kernel.BindServices(registrations);
 	}
 }

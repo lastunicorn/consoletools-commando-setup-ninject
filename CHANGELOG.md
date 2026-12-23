@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- [change] References ConsoleTools.Commando 3.0.0-alpha.4.
+- [change] ApplicationBuilder derives from ApplicationBuilderBase<ApplicationBuilder>, from the
+  ConsoleTools.Commando package. Its methods are the same, so the code that calls them compiles
+  unchanged, but it must be recompiled.
+- [new] UseSyntax(ICliSyntax) and UseSyntax<TSyntax>() choose the syntax, as in
+  `UseSyntax(new WindowsSyntax())`. UseCommandParser(Type) is obsolete.
+- [change] The syntax is created once, with ApplicationBuilder and with RegisterCommando: the
+  application and the help command share it. It was created for each service that needed it.
+- [new] HandleUsageErrors sets the handler of the usage errors, like an unknown command or a
+  missing parameter.
+- [new] RunAsync builds the application, runs it and returns the exit code. A failure while
+  building it reaches the HandleExceptions handler and exits with code 1.
+- [change] ConfigureServices runs its action when the application is built, after the Commando
+  services are bound, instead of at once. To replace a Commando service, the action binds it with
+  kernel.Rebind: with Ninject, two bindings of the same service make resolving it fail.
+- [change] A second Build throws InvalidOperationException.
+- [change] RegisterCommando with a syntax type throws ArgumentException when the type is not a
+  syntax, instead of failing when the application is resolved.
+
 ## v3.0.0-alpha.3
 
 - [change] References ConsoleTools.Commando 3.0.0-alpha.3, and no longer ConsoleTools.Commando.Parsing.

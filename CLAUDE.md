@@ -24,6 +24,19 @@ dotnet run --project sources/ConsoleTools.Commando.Setup.Ninject.Demo.Builder
 dotnet run --project sources/ConsoleTools.Commando.Setup.Ninject.Demo.DependencyInjection
 ```
 
+## Architecture
+
+The library holds only what is specific to Ninject. The setup itself is in the `ConsoleTools.Commando` package, in the `DustInTheWind.ConsoleTools.Commando.Setup` namespace, the parent of the library's namespace:
+
+- `ApplicationBuilder` derives from `ApplicationBuilderBase<ApplicationBuilder>` of the core, which has the `RegisterCommandsFrom...` methods, `UseSyntax`, `HandleExceptions`, `HandleUsageErrors`, `Build` and `RunAsync`, and loads the built-in commands. A new builder setting goes in the core, not here. The builder adds:
+  - `Create()`, over a private constructor;
+  - `ConfigureServices(Action<IKernel>)`, which records the action;
+  - `BuildContainer`, called by `Build`: it creates a `StandardKernel`, binds the Commando services, runs the recorded actions, and returns `x => kernel.Get(x)`. The actions come last, so the application can replace a Commando service, but only with `kernel.Rebind`: with Ninject, two bindings of the same service make resolving it fail.
+- `KernelExtensions.BindServices` (internal) translates the `ServiceRegistration` list of the core into bindings: `ToConstant` for an `Instance`, `To(type)` for an `ImplementationType`, `ToMethod` for a `Factory`, with `InSingletonScope()` or `InTransientScope()` from the `Lifetime`.
+- `DependencyInjectionSetup.RegisterCommando`, the legacy setup, binds `CommandoServices.CreateRegistrations(syntaxType, assemblies)` into the user's kernel. Without a syntax type, it uses `PosixSyntax`.
+
+The list of services comes from the core, with its own `ICommandFactory`, which creates the commands and the views through the kernel. The adapter has no command factory.
+
 ## Documentation
 
 - [doc/code-conventions.md](doc/code-conventions.md): the C# conventions, imported at the end of this file.

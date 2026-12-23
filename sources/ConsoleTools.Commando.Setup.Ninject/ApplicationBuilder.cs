@@ -1,8 +1,4 @@
-﻿using System.Reflection;
-using DustInTheWind.ConsoleTools.Commando.Metadata;
-using DustInTheWind.ConsoleTools.Commando.Routing;
-using DustInTheWind.ConsoleTools.Commando.Syntax;
-using Ninject;
+﻿using Ninject;
 
 namespace DustInTheWind.ConsoleTools.Commando.Setup.Ninject;
 
@@ -10,192 +6,51 @@ namespace DustInTheWind.ConsoleTools.Commando.Setup.Ninject;
 /// Builds a Commando <see cref="Application"/> whose commands, views and services are created by
 /// the Ninject dependency injection container.
 /// </summary>
-public class ApplicationBuilder
+public class ApplicationBuilder : ApplicationBuilderBase<ApplicationBuilder>
 {
-	private readonly IKernel kernel;
-	private readonly MetadataContext metadataContext;
-	private bool isCommandParserConfigured;
-	private EventHandler<UnhandledApplicationExceptionEventArgs> unhandledExceptionHandler;
+	private readonly List<Action<IKernel>> configureServicesActions = [];
 
 	private ApplicationBuilder()
 	{
-		kernel = new StandardKernel();
-		metadataContext = new MetadataContext();
-
-		ConfigureDefaultServices();
-		LoadDefaultCommands();
 	}
 
 	/// <summary>
-	/// Creates a new <see cref="ApplicationBuilder"/>, with the Commando services and the built-in
-	/// commands, like help, already registered.
+	/// Creates a new <see cref="ApplicationBuilder"/>, with the built-in commands, like help, already
+	/// registered.
 	/// </summary>
 	public static ApplicationBuilder Create()
 	{
 		return new ApplicationBuilder();
 	}
 
-	private void ConfigureDefaultServices()
-	{
-		kernel.Bind<ICommandFactory>().To<CommandFactory>();
-		kernel.Bind<MetadataContext>().ToConstant(metadataContext).InSingletonScope();
-		kernel.Bind<Application>().ToSelf().InSingletonScope();
-	}
-
-	private void LoadDefaultCommands()
-	{
-		metadataContext.LoadFromAssemblyContaining<MetadataContext>();
-	}
-
 	/// <summary>
-	/// Registers the commands and views found in the assembly returned by the specified provider.
-	/// </summary>
-	public ApplicationBuilder RegisterCommandsFrom(Func<Assembly> assemblyProvider)
-	{
-		if (assemblyProvider == null) throw new ArgumentNullException(nameof(assemblyProvider));
-
-		Assembly assembly = assemblyProvider();
-		metadataContext.LoadFrom(assembly);
-
-		return this;
-	}
-
-	/// <summary>
-	/// Registers the commands and views found in the assemblies returned by the specified provider.
-	/// </summary>
-	public ApplicationBuilder RegisterCommandsFrom(Func<IEnumerable<Assembly>> assemblyProvider)
-	{
-		if (assemblyProvider == null) throw new ArgumentNullException(nameof(assemblyProvider));
-
-		Assembly[] assemblies = assemblyProvider().ToArray();
-		metadataContext.LoadFrom(assemblies);
-
-		return this;
-	}
-
-	/// <summary>
-	/// Registers the commands and views found in the specified assemblies.
-	/// </summary>
-	public ApplicationBuilder RegisterCommandsFrom(params Assembly[] assemblies)
-	{
-		metadataContext.LoadFrom(assemblies);
-
-		return this;
-	}
-
-	/// <summary>
-	/// Registers the commands and views found in the assembly that contains the specified type.
-	/// </summary>
-	public ApplicationBuilder RegisterCommandsFromAssemblyContaining(Type type)
-	{
-		if (type == null) throw new ArgumentNullException(nameof(type));
-
-		metadataContext.LoadFrom(type.Assembly);
-
-		return this;
-	}
-
-	/// <summary>
-	/// Registers the commands and views found in the assembly that calls this method.
-	/// </summary>
-	public ApplicationBuilder RegisterCommandsFromCurrentAssembly()
-	{
-		Assembly assembly = Assembly.GetCallingAssembly();
-		metadataContext.LoadFrom(assembly);
-
-		return this;
-	}
-
-	/// <summary>
-	/// Registers the commands and views found in the entry assembly of the process.
-	/// </summary>
-	public ApplicationBuilder RegisterCommandsFromEntryAssembly()
-	{
-		Assembly assembly = Assembly.GetEntryAssembly();
-		metadataContext.LoadFrom(assembly);
-
-		return this;
-	}
-
-	/// <summary>
-	/// Replaces the default command line syntax, <see cref="PosixSyntax"/>, with the specified type,
-	/// which must implement <see cref="ICliSyntax"/>.
-	/// </summary>
-	public ApplicationBuilder UseCommandParser(Type commandParserType)
-	{
-		if (commandParserType == null) throw new ArgumentNullException(nameof(commandParserType));
-
-		bool typeIsCommandParser = typeof(ICliSyntax).IsAssignableFrom(commandParserType);
-
-		if (!typeIsCommandParser)
-		{
-			string typeFullName = commandParserType.FullName;
-			string commandParserTypeFullName = typeof(ICliSyntax).FullName;
-			string message = $"Type {typeFullName} does not represent a command parser. A command parser must implement the {commandParserTypeFullName} interface.";
-
-			throw new ArgumentException(message, nameof(commandParserType));
-		}
-
-		kernel.Bind<ICliSyntax>().To(commandParserType);
-
-		isCommandParserConfigured = true;
-
-		return this;
-	}
-
-	/// <summary>
-	/// Gives access to the underlying Ninject <see cref="IKernel"/>, to register more services, like
-	/// the ones the commands depend on.
+	/// Binds more services in the Ninject <see cref="IKernel"/>, like the ones the commands depend on.
+	/// The action runs when the application is built, after the Commando services are bound. With
+	/// Ninject, two bindings of the same service make resolving it fail, so replacing a Commando
+	/// service needs <c>kernel.Rebind</c>.
 	/// </summary>
 	public ApplicationBuilder ConfigureServices(Action<IKernel> action)
 	{
-		if (action == null) throw new ArgumentNullException(nameof(action));
+		if (action == null)
+			throw new ArgumentNullException(nameof(action));
 
-		action(kernel);
-
-		return this;
-	}
-
-	/// <summary>
-	/// Sets the handler called when the application run throws an exception. The handler can set
-	/// <see cref="UnhandledApplicationExceptionEventArgs.IsHandled"/> to stop Commando from displaying
-	/// the error.
-	/// </summary>
-	public ApplicationBuilder HandleExceptions(EventHandler<UnhandledApplicationExceptionEventArgs> eventHandler)
-	{
-		unhandledExceptionHandler = eventHandler;
+		configureServicesActions.Add(action);
 
 		return this;
 	}
 
 	/// <summary>
-	/// Finishes the setup of the Ninject kernel and returns the <see cref="Application"/> created by it.
-	/// No more commands can be registered after this call.
+	/// Binds the services in a new Ninject kernel, then runs the actions given to
+	/// <see cref="ConfigureServices"/>.
 	/// </summary>
-	public Application Build()
+	protected override Func<Type, object> BuildContainer(IReadOnlyList<ServiceRegistration> registrations)
 	{
-		IKernel container = FinalizeContainerSetup();
-		Application application = container.Get<Application>();
+		IKernel kernel = new StandardKernel();
+		kernel.BindServices(registrations);
 
-		if (unhandledExceptionHandler != null)
-			application.UnhandledApplicationException += unhandledExceptionHandler;
+		foreach (Action<IKernel> action in configureServicesActions)
+			action(kernel);
 
-		return application;
-	}
-
-	private IKernel FinalizeContainerSetup()
-	{
-		if (!isCommandParserConfigured)
-			kernel.Bind<ICliSyntax>().To<PosixSyntax>();
-
-		metadataContext.Freeze();
-
-		foreach (Type type in metadataContext.Commands.GetCommandTypes())
-			kernel.Bind(type).ToSelf();
-
-		foreach (Type type in metadataContext.Views.GetViewTypes())
-			kernel.Bind(type).ToSelf();
-
-		return kernel;
+		return x => kernel.Get(x);
 	}
 }
