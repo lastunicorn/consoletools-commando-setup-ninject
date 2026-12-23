@@ -2,9 +2,13 @@
 
 ## Unreleased
 
-- [change] References ConsoleTools.Commando 3.0.0-alpha.5.
+## v3.0.0-beta
+
+- [change] References ConsoleTools.Commando 3.0.0-alpha.5. Its changes apply to the applications
+  built with this package, like the values of the command line read in the invariant culture, and
+  the errors and warnings written to stderr: see its changelog.
 - [change] ApplicationBuilder derives from ApplicationBuilderBase<ApplicationBuilder>, from the
-  ConsoleTools.Commando package. Its methods are the same, except UseCommandParser, which is
+  ConsoleTools.Commando package. The methods it had are the same, except UseCommandParser, which is
   removed, so the code that calls the others compiles unchanged, but it must be recompiled.
 - [new] UseSyntax(ICliSyntax), UseSyntax<TSyntax>() and UseSyntax(Type) choose the syntax, as in
   `UseSyntax(new WindowsSyntax())`. UseSyntax(Type) takes a type known only at run time, like one
@@ -15,6 +19,12 @@
   application and the help command share it. It was created for each service that needed it.
 - [new] HandleUsageErrors sets the handler of the usage errors, like an unknown command or a
   missing parameter.
+- [new] ApplicationBuilder gets the other methods of ApplicationBuilderBase: UseParsingCulture
+  chooses the culture in which the values of the command line are read, AddValueConverter converts
+  the values of a type, UseConsoleOutput chooses where the errors, the warnings, the help and the
+  views are written, HandleUnknownArguments chooses what to do with the arguments that no parameter
+  uses, and RegisterCommandsFromAssemblyContaining<T>() registers the commands of the assembly that
+  contains T.
 - [new] RunAsync builds the application, runs it, disposes the kernel and returns the exit code.
   Disposing the kernel disposes the singletons that it created, like files or connections, but not
   the instances given to UseSyntax or UseConsoleOutput. Ninject does not keep the transient
