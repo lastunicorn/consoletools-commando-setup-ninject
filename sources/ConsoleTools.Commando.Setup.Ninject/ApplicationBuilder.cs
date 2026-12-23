@@ -41,9 +41,9 @@ public class ApplicationBuilder : ApplicationBuilderBase<ApplicationBuilder>
 
 	/// <summary>
 	/// Binds the services in a new Ninject kernel, then runs the actions given to
-	/// <see cref="ConfigureServices"/>.
+	/// <see cref="ConfigureServices"/>. Disposing it disposes the singletons that it created.
 	/// </summary>
-	protected override Func<Type, object> BuildContainer(IReadOnlyList<ServiceRegistration> registrations)
+	protected override BuiltContainer BuildContainer(IReadOnlyList<ServiceRegistration> registrations)
 	{
 		IKernel kernel = new StandardKernel();
 		kernel.BindServices(registrations);
@@ -51,6 +51,6 @@ public class ApplicationBuilder : ApplicationBuilderBase<ApplicationBuilder>
 		foreach (Action<IKernel> action in configureServicesActions)
 			action(kernel);
 
-		return x => kernel.Get(x);
+		return new BuiltContainer(x => kernel.Get(x), kernel.Dispose);
 	}
 }

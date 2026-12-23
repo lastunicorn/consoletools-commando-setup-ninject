@@ -2,18 +2,28 @@
 
 ## Unreleased
 
-- [change] References ConsoleTools.Commando 3.0.0-alpha.4.
+- [change] References ConsoleTools.Commando 3.0.0-alpha.5.
 - [change] ApplicationBuilder derives from ApplicationBuilderBase<ApplicationBuilder>, from the
-  ConsoleTools.Commando package. Its methods are the same, so the code that calls them compiles
-  unchanged, but it must be recompiled.
-- [new] UseSyntax(ICliSyntax) and UseSyntax<TSyntax>() choose the syntax, as in
-  `UseSyntax(new WindowsSyntax())`. UseCommandParser(Type) is obsolete.
+  ConsoleTools.Commando package. Its methods are the same, except UseCommandParser, which is
+  removed, so the code that calls the others compiles unchanged, but it must be recompiled.
+- [new] UseSyntax(ICliSyntax), UseSyntax<TSyntax>() and UseSyntax(Type) choose the syntax, as in
+  `UseSyntax(new WindowsSyntax())`. UseSyntax(Type) takes a type known only at run time, like one
+  read from the configuration.
+- [delete] UseCommandParser(Type) is removed. UseSyntax(Type) replaces it, or
+  `UseSyntax<TSyntax>()` and `UseSyntax(new WindowsSyntax())`.
 - [change] The syntax is created once, with ApplicationBuilder and with RegisterCommando: the
   application and the help command share it. It was created for each service that needed it.
 - [new] HandleUsageErrors sets the handler of the usage errors, like an unknown command or a
   missing parameter.
-- [new] RunAsync builds the application, runs it and returns the exit code. A failure while
-  building it reaches the HandleExceptions handler and exits with code 1.
+- [new] RunAsync builds the application, runs it, disposes the kernel and returns the exit code.
+  Disposing the kernel disposes the singletons that it created, like files or connections, but not
+  the instances given to UseSyntax or UseConsoleOutput. Ninject does not keep the transient
+  services, so it does not dispose them. A failure while building the application, or while
+  disposing the kernel, reaches the HandleExceptions handler and exits with code 1, or keeps the
+  exit code of the run when it is not 0.
+- [new] ApplicationBuilder is IAsyncDisposable. After Build(), dispose it once the application has
+  run, to dispose the kernel: `await using ApplicationBuilder builder = ...`. Before, nothing
+  disposed it.
 - [change] ConfigureServices runs its action when the application is built, after the Commando
   services are bound, instead of at once. To replace a Commando service, the action binds it with
   kernel.Rebind: with Ninject, two bindings of the same service make resolving it fail.

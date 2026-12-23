@@ -14,13 +14,21 @@ internal static class KernelExtensions
 			BindService(kernel, registration);
 	}
 
+	/// <summary>
+	/// An instance belongs to whoever gave it, like the console output given to
+	/// <see cref="ApplicationBuilderBase{TBuilder}.UseConsoleOutput"/>. Ninject disposes the constants that
+	/// it keeps in the singleton scope, its default for them, so they are bound in the transient scope,
+	/// in which it does not keep them.
+	/// </summary>
 	private static void BindService(IKernel kernel, ServiceRegistration registration)
 	{
 		IBindingToSyntax<object> bindingToSyntax = kernel.Bind(registration.ServiceType);
 
 		if (registration.Instance != null)
 		{
-			bindingToSyntax.ToConstant(registration.Instance);
+			bindingToSyntax.ToConstant(registration.Instance)
+				.InTransientScope();
+
 			return;
 		}
 
