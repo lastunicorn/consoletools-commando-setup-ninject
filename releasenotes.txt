@@ -1,36 +1,69 @@
-- [change] References ConsoleTools.Commando 3.0.0-alpha.5. Its changes apply to the applications
-  built with this package, like the values of the command line read in the invariant culture, and
-  the errors and warnings written to stderr: see its changelog.
-- [change] ApplicationBuilder derives from ApplicationBuilderBase<ApplicationBuilder>, from the
-  ConsoleTools.Commando package. The methods it had are the same, except UseCommandParser, which is
-  removed, so the code that calls the others compiles unchanged, but it must be recompiled.
-- [new] UseSyntax(ICliSyntax), UseSyntax<TSyntax>() and UseSyntax(Type) choose the syntax, as in
-  `UseSyntax(new WindowsSyntax())`. UseSyntax(Type) takes a type known only at run time, like one
-  read from the configuration.
-- [delete] UseCommandParser(Type) is removed. UseSyntax(Type) replaces it, or
-  `UseSyntax<TSyntax>()` and `UseSyntax(new WindowsSyntax())`.
-- [change] The syntax is created once, with ApplicationBuilder and with RegisterCommando: the
-  application and the help command share it. It was created for each service that needed it.
-- [new] HandleUsageErrors sets the handler of the usage errors, like an unknown command or a
-  missing parameter.
-- [new] ApplicationBuilder gets the other methods of ApplicationBuilderBase: UseParsingCulture
-  chooses the culture in which the values of the command line are read, AddValueConverter converts
-  the values of a type, UseConsoleOutput chooses where the errors, the warnings, the help and the
-  views are written, HandleUnknownArguments chooses what to do with the arguments that no parameter
-  uses, and RegisterCommandsFromAssemblyContaining<T>() registers the commands of the assembly that
-  contains T.
-- [new] RunAsync builds the application, runs it, disposes the kernel and returns the exit code.
-  Disposing the kernel disposes the singletons that it created, like files or connections, but not
-  the instances given to UseSyntax or UseConsoleOutput. Ninject does not keep the transient
-  services, so it does not dispose them. A failure while building the application, or while
-  disposing the kernel, reaches the HandleExceptions handler and exits with code 1, or keeps the
-  exit code of the run when it is not 0.
-- [new] ApplicationBuilder is IAsyncDisposable. After Build(), dispose it once the application has
-  run, to dispose the kernel: `await using ApplicationBuilder builder = ...`. Before, nothing
-  disposed it.
-- [change] ConfigureServices runs its action when the application is built, after the Commando
-  services are bound, instead of at once. To replace a Commando service, the action binds it with
-  kernel.Rebind: with Ninject, two bindings of the same service make resolving it fail.
-- [change] A second Build throws InvalidOperationException.
-- [change] RegisterCommando with a syntax type throws ArgumentException when the type is not a
-  syntax, instead of failing when the application is resolved.
+- [change] References ConsoleTools.Commando 3.0.1.
+- [change] The package has a new icon, the one of ConsoleTools.Commando: a C around a gold prompt
+  chevron, on olive.
+
+Upgrading from v2
+
+Version 3 holds the changes of 3.0.0-alpha to 3.0.1, of this package and of ConsoleTools.Commando,
+which it references. The CHANGELOG.md of each package lists them all.
+
+Requirements
+- Targets .NET 8.0 instead of .NET 6.0, and is licensed under MIT instead of GPL v3.
+- ConsoleTools.Commando.Parsing is no longer needed. PosixSyntax, the default syntax, replaces its
+  obsolete CliSyntax. PosixSyntax and WindowsSyntax are in the ConsoleTools.Commando package, in
+  the DustInTheWind.ConsoleTools.Commando.Syntax namespace.
+
+Setup
+- ApplicationBuilder derives from ApplicationBuilderBase<ApplicationBuilder>, from the
+  ConsoleTools.Commando package: recompile the code that uses it.
+- UseCommandParser(Type) is removed. Use UseSyntax<WindowsSyntax>(), UseSyntax(new WindowsSyntax())
+  or UseSyntax(Type) instead.
+- RunAsync builds the application, runs it, disposes the kernel and returns the exit code:
+  `return await ApplicationBuilder.Create().RegisterCommandsFromCurrentAssembly().RunAsync(args);`.
+  Application.RunAsync returns the exit code too. After Build(), dispose the builder once the
+  application has run, to dispose the kernel: `await using ApplicationBuilder builder = ...`.
+- ConfigureServices runs its action when the application is built, after the Commando services are
+  bound. To replace a Commando service, use kernel.Rebind: two bindings of the same service make
+  resolving it fail. A second Build throws InvalidOperationException.
+- RegisterCommando takes a syntax type, like typeof(WindowsSyntax), and throws ArgumentException
+  for a type that is not a syntax.
+- New builder methods: UseSyntax, HandleUsageErrors, HandleUnknownArguments, UseParsingCulture,
+  AddValueConverter, UseConsoleOutput and RegisterCommandsFromAssemblyContaining<T>().
+
+Command line
+- With the POSIX syntax, an argument that starts with `/`, like an absolute path, is no longer an
+  option. Use WindowsSyntax for `/name`.
+- A flag no longer takes the next word as its value: `--force=false` works, `--force false` no
+  longer does.
+- An option given without its value, or a scalar option given twice with different values, is a
+  usage error. A short option matches only a short name (`-v`), a long option only a name
+  (`--value`).
+- The values are read in the invariant culture, like `--price 1.5`, instead of the culture of the
+  machine: UseParsingCulture(CultureInfo.CurrentCulture) gives the old behavior back. A DateTime
+  given with an offset is converted to UTC instead of the local time.
+- `--help` and `-h` show the help of a command, and `/?` with WindowsSyntax.
+
+Errors and exit codes
+- The usage errors, like an unknown command, a missing parameter or an invalid value, are written to
+  stderr without a stack trace, and exit with code 2. They no longer reach the HandleExceptions
+  handler: HandleUsageErrors handles them.
+- The other errors, the warnings about the unknown arguments, and WriteError and WriteWarning of
+  ViewBase<TViewModel> write to stderr instead of stdout.
+- A failed run exits with code 1 instead of 0. The HandleExceptions handler chooses another code
+  with e.ExitCode, no longer with Environment.ExitCode. A view model that implements IHasExitCode
+  chooses the exit code of a successful run.
+- An exception thrown by a command or by a view reaches the HandleExceptions handler as it was
+  thrown, no longer wrapped in a TargetInvocationException.
+
+Commands
+- The commands are checked when the application is built: a mistake, like two parameters with the
+  same name or an operand without an Order, throws a CommandDeclarationException.
+- A HelpCommand class of the application replaces the built-in help command.
+- A parameter can be a collection of any element type, like List<decimal> or DateOnly[], and an
+  IValueConverter converts the values of a type that Commando cannot convert.
+
+Custom syntaxes and routing
+- ICommandParser is renamed ICliSyntax, which splits the command line into tokens with Tokenize.
+  CommandResolver and CommandExecutor replace CommandRouter, and the metadata types are in the
+  DustInTheWind.ConsoleTools.Commando.Metadata namespace. The changelog of ConsoleTools.Commando
+  has the details.
